@@ -5,10 +5,19 @@
 """
 import argparse
 import os
+import sys
+
+import numpy as np
 
 from Bio.PDB.PDBParser import PDBParser
 from Bio.PDB.NACCESS import NACCESS_atomic
-from Energy_analysis_project.NACCESS.forcefield import VdwParamset
+
+# forcefield.py is looked for next to this script and in ../NACCESS
+_here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_here, '..', 'NACCESS'))
+sys.path.insert(0, _here)
+from forcefield import VdwParamset
+
 
 def load_pdbqt(pdbqt_path, ff_params, naccess_bin):
     """Load a PDBQT file into a Bio.PDB structure.
@@ -49,6 +58,7 @@ def load_pdbqt(pdbqt_path, ff_params, naccess_bin):
     NACCESS_atomic(st[0], naccess_binary=naccess_bin)
     return st
 
+
 def split_pdbqt_chain(pdbqt_path, chain_id, out_path):
     """Write to out_path only the ATOM/HETATM lines of one chain"""
     with open(pdbqt_path) as fin, open(out_path, 'w') as fout:
@@ -68,11 +78,15 @@ def chain_arrays(chain):
     eps = np.array([at.xtra['vdw'].eps for at in atoms])
     fsrf = np.array([at.xtra['vdw'].fsrf for at in atoms])
     # Atoms not returned by NACCESS (e.g. hydrogens) get ASA = 0, but count them
-    asa = np.array([at.xtra.get('EXP_NACCESS', 0.) for at in atoms])
-    n_missing = sum('EXP_NACCESS' not in at.xtra for at in atoms)
-    if n_missing:
-        print(f'WARNING: chain {chain.id}: {n_missing} atoms without NACCESS surface')
+    # Biopython stores EXP_NACCESS as a string (e.g. '  10.121'), so convert it
+    asa = np.array([float(at.xtra.get('EXP_NACCESS', 0.)) for at in atoms])
+    missing = [at for at in atoms if 'EXP_NACCESS' not in at.xtra]
+    if missing:
+        elements = ', '.join(sorted({at.element for at in missing}))
+        print(f'WARNING: chain {chain.id}: {len(missing)} atoms without NACCESS '
+              f'surface (elements: {elements})')
     return xyz, q, sig, eps, fsrf, asa
+
 
 def pair_distances(xyz_a, xyz_b):
     """Matrix of distances r_ij (A), shape (len(xyz_a), len(xyz_b))"""
@@ -90,6 +104,7 @@ def ms_dielectric(r):
     k = 7.7839
     return A + B / (1. + k * np.exp(-lambda_B * r))
 
+
 def elec_energy(xyz_a, q_a, xyz_b, q_b, block=500):
     """E_elec = sum_ij 332.16 * qi * qj / (er(rij) * rij)   [kcal/mol]
        Atoms of A are processed in blocks to limit memory usage"""
@@ -99,6 +114,7 @@ def elec_energy(xyz_a, q_a, xyz_b, q_b, block=500):
         qq = q_a[i:i + block, None] * q_b[None, :]
         e += np.sum(332.16 * qq / (ms_dielectric(r) * r))
     return e
+
 
 def vdw_energy(xyz_a, sig_a, eps_a, xyz_b, sig_b, eps_b, block=500):
     """E_vdw = sum_ij 4 eps_ij [ (sig_ij/rij)^12 - (sig_ij/rij)^6 ]
@@ -112,6 +128,49 @@ def vdw_energy(xyz_a, sig_a, eps_a, xyz_b, sig_b, eps_b, block=500):
         sr6 = (sig_ij / r) ** 6
         e += np.sum(4. * eps_ij * (sr6 ** 2 - sr6))
     return e
+
+
+def solvation_energy(fsrf, asa):
+    """dG_solv = sum_i sigma_i * ASA_i   [kcal/mol]
+       sigma_i = solvation parameter of the atom type (fsrf), ASA_i = accessible
+       surface of atom i from NACCESS (A^2). All atoms are included."""
+    return np.sum(fsrf * asa)
+
+
+def interaction_energy(st, st_a, st_b, ch_a, ch_b):
+    """Binding energy between chains ch_a and ch_b of the complex:
+         E_vdw, E_elec : inter-chain terms evaluated in the complex
+         dG_solv       : G_solv(complex) - G_solv(A isolated) - G_solv(B isolated)
+         dG_bind       = E_vdw + E_elec + dG_solv
+       st   : complex, st_a / st_b : isolated chains (own NACCESS run)"""
+    # Chains inside the complex
+    xyz_a, q_a, sig_a, eps_a, fsrf_a, asa_a = chain_arrays(st[0][ch_a])
+    xyz_b, q_b, sig_b, eps_b, fsrf_b, asa_b = chain_arrays(st[0][ch_b])
+
+    # Inter-chain terms
+    e_vdw = vdw_energy(xyz_a, sig_a, eps_a, xyz_b, sig_b, eps_b)
+    e_elec = elec_energy(xyz_a, q_a, xyz_b, q_b)
+
+    # Solvation: complex minus isolated chains
+    g_complex = solvation_energy(fsrf_a, asa_a) + solvation_energy(fsrf_b, asa_b)
+    _, _, _, _, fsrf_ia, asa_ia = chain_arrays(st_a[0][ch_a])
+    _, _, _, _, fsrf_ib, asa_ib = chain_arrays(st_b[0][ch_b])
+    g_a = solvation_energy(fsrf_ia, asa_ia)
+    g_b = solvation_energy(fsrf_ib, asa_ib)
+    d_solv = g_complex - g_a - g_b
+
+    d_bind = e_vdw + e_elec + d_solv
+
+    print(f'\nInteraction energy chains {ch_a}-{ch_b} (kcal/mol)')
+    print(f'  Van der Waals:             {e_vdw:10.2f}')
+    print(f'  Electrostatic (M-S):       {e_elec:10.2f}')
+    print(f'  Solvation complex:         {g_complex:10.2f}')
+    print(f'  Solvation chain {ch_a}:         {g_a:10.2f}')
+    print(f'  Solvation chain {ch_b}:         {g_b:10.2f}')
+    print(f'  Delta Solvation:           {d_solv:10.2f}')
+    print(f'  Total (binding):           {d_bind:10.2f}')
+    return {'vdw': e_vdw, 'elec': e_elec, 'solv': d_solv, 'total': d_bind}
+
 
 parser = argparse.ArgumentParser(
     prog='structure_setup',
