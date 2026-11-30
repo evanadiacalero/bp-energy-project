@@ -102,12 +102,12 @@ def elec_energy(xyz_a, q_a, xyz_b, q_b, block=500):
 
 def vdw_energy(xyz_a, sig_a, eps_a, xyz_b, sig_b, eps_b, block=500):
     """E_vdw = sum_ij 4 eps_ij [ (sig_ij/rij)^12 - (sig_ij/rij)^6 ]
-       Combination rules (Lorentz-Berthelot):
-           sig_ij = (sig_i + sig_j) / 2 ;  eps_ij = sqrt(eps_i * eps_j)"""
+       Combination rules (Good-Hope):
+           sig_ij = sqrt(sig_i * sig_j) ;  eps_ij = sqrt(eps_i * eps_j)"""
     e = 0.
     for i in range(0, len(xyz_a), block):
         r = pair_distances(xyz_a[i:i + block], xyz_b)
-        sig_ij = 0.5 * (sig_a[i:i + block, None] + sig_b[None, :])
+        sig_ij = np.sqrt(sig_a[i:i + block, None] * sig_b[None, :])
         eps_ij = np.sqrt(eps_a[i:i + block, None] * eps_b[None, :])
         sr6 = (sig_ij / r) ** 6
         e += np.sum(4. * eps_ij * (sr6 ** 2 - sr6))
