@@ -1,0 +1,80 @@
+PDBQT File: 2vgb_amberff.pdbqt
+Parameters File: 2vgb_amberff.vdwprm
+Parsing PDB 2vgb_amberff_BD.pdbqt
+Total Charge:    -4.00
+Parsing PDB 2vgb_amberff_B.pdbqt
+Total Charge:    -2.00
+Parsing PDB 2vgb_amberff_D.pdbqt
+Total Charge:    -2.00
+{'level': 'A', 'parent': <Residue ACE het=  resseq=56 icode= >, 'name': 'CH3', 'fullname': ' CH3', 'coord': array([ 17.23, -13.82,  -2.18], dtype=float32), 'bfactor': 0.0, 'occupancy': 1.0, 'altloc': ' ', 'full_id': ('STR', 0, 'B', (' ', 56, ' '), ('CH3', ' ')), 'id': 'CH3', 'disordered_flag': 0, 'anisou_array': None, 'siguij_array': None, 'sigatm_array': None, 'serial_number': 1, 'xtra': {'atom_type': 'CT', 'charge': -0.3662, 'vdw': <forcefield.AtomType object at 0xe82a9d583cd0>, 'EXP_NACCESS': '  80.097'}, 'element': 'C', 'mass': 12.0107, 'pqr_charge': None, 'radius': None, '_sorting_keys': {'N': 0, 'CA': 1, 'C': 2, 'O': 3}}
+{'id': 'CT', 'eps': 0.1094, 'sig': 3.3997, 'mass': 12.01, 'fsrf': 0.019, 'rvdw': 1.9079116400000002}
+WARNING: chain B: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain B: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+
+Interaction energy chains B-D (kcal/mol)
+  Van der Waals:                -227.71
+  Electrostatic (M-S):          -136.76
+  Solvation complex:            -765.08
+  Solvation chain B:            -406.06
+  Solvation chain D:            -399.12
+  Delta Solvation:                40.09
+  Total (binding):              -324.37
+WARNING: chain B: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain B: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain B: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+
+Consistency check (residue level sums vs chain level energies)
+  Electrostatic:    -136.76 /    -136.76
+  VdW:              -227.71 /    -227.71
+  Solvation:          40.09 /      40.09
+
+Fraction of each energy term contained in the interface
+(criterion: every term within +-10% of its total; the Total
+ column is only informative, it is unstable when the three terms cancel each other)
+ cutoff   nA   nB    Elec     VdW    Solv   Total
+    3.0   59   56    0.95    0.60    1.05    0.69
+    4.0   71   69    0.97    0.77    0.95    0.83
+    5.0   82   81    0.98    0.83    1.00    0.88
+    6.0  107  104    1.00    0.90    1.00    0.93  <- OK
+    7.0  124  126    0.97    0.93    1.00    0.94  <- OK
+    8.0  144  143    0.99    0.95    1.00    0.96  <- OK
+    9.0  161  159    1.01    0.97    1.00    0.98  <- OK
+   10.0  182  180    1.01    0.98    1.00    0.99  <- OK
+   12.0  212  211    1.00    0.98    1.00    0.99  <- OK
+   15.0  272  270    0.99    0.99    1.00    0.99  <- OK
+
+Cut-off 7.0 A satisfies the criterion (90%)
+Cut-off used for the following analysis: 7.0 A
+
+Interface (cut-off 7.0 A): 124 residues in B, 126 residues in D
+                       Elec        VdW       Solv      Total
+All residues        -136.76    -227.71      40.09    -324.37
+Interface           -132.32    -212.82      40.09    -305.05
+
+Res A     Res B       d_min    E_elec     E_vdw   E_total  Type
+ALA423B   GLU347D      1.54     -0.14     44.19     44.05  vdW contact
+GLU347B   ALA423D      1.57     -0.15     34.84     34.70  vdW contact
+GLU427B   LYS348D      2.20     -7.90     -1.87     -9.78  salt bridge (2) + H-bond (1)
+LYS348B   GLU427D      2.14     -8.31     -1.29     -9.61  salt bridge (2) + H-bond (2)
+ASP221B   ARG385D      1.91     -7.24     -0.04     -7.28  salt bridge (2) + H-bond (1)
+GLU81B    LYS348D      2.34     -5.78     -1.46     -7.24  salt bridge (1) + H-bond (1)
+LYS348B   GLU81D       2.42     -5.59     -1.55     -7.14  salt bridge (1) + H-bond (1)
+ARG385B   ASP221D      2.20     -5.62     -1.03     -6.65  salt bridge (2) + H-bond (1)
+LYS321B   ASP77D       2.34     -5.45     -0.98     -6.43  salt bridge (2) + H-bond (1)
+ASP77B    LYS321D      2.40     -5.26     -0.97     -6.23  salt bridge (2) + H-bond (1)
+HIS317B   ASP79D       1.99     -3.99     -1.16     -5.15  H-bond (2)
+ASP79B    HIS317D      2.03     -3.88     -1.26     -5.14  H-bond (2)
+ARG385B   ARG337D      2.11     -0.44     -4.63     -5.08  H-bond (1)
+ARG337B   ARG385D      2.15     -0.22     -4.67     -4.89  H-bond (1)
+ASP79B    LYS321D      2.32     -3.27     -1.51     -4.78  salt bridge (1)
+
+Energy based interface: smallest set of residues holding 90% of sum |e| (136 residues, |e| >= 0.578 kcal/mol)
+Distance based interface (7.0 A): 250 residues
+  common residues 136, union 250, Jaccard index 0.54
+  distance interface vs the 250 residues with largest |e|: common 204, Jaccard 0.69
+  Spearman distance-to-partner vs e: rho = 0.73 (p = 4.3e-92); vs |e|: rho = -0.83

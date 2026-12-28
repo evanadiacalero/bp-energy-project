@@ -1,0 +1,6 @@
+residues compared 94
+Spearman rho (ddG_Ala vs e_res) -0.849 (p = 3.2e-27)
+Pearson r -0.827 (p = 9.3e-25)
+hot spots (ddG >= 2.0): 19
+  of them among the 19 residues with the most favourable direct energy: 15
+residues with the same sign in both methods: 86 / 94

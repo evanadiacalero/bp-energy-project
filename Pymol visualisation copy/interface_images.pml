@@ -6,8 +6,8 @@
 #
 # Needs, in this folder:
 #   2vgb_fixed.pdb                      (the structure)
-#   *_top_interactions.csv              (from analysis_interface.py)
-#   *_residue_energies.csv              (from analysis_interface.py)
+#   results_7A/interface_AB/*_top_interactions.csv  (from analysis.py, read via ../bp-energy-project/)
+#   results_7A/interface_AB/*_residue_energies.csv  (from analysis.py)
 # Without the CSVs it still runs, but key residues / energy colours are empty.
 #
 # NOTE: in .pml files a comment must be on its own line (no "# ..." after a command)
@@ -41,11 +41,11 @@ set float_labels, 1
 
 # ---------------------------------------------------------------------
 # 3. Interface residues = same definition as Step 1 and the script:
-#    any atom closer than the cut-off (5 A) to any atom of the other chain.
-#    If you used another cut-off, change the 5 in the two lines below.
+#    any atom closer than the cut-off (7 A) to any atom of the other chain.
+#    If you used another cut-off, change the 7 in the two lines below.
 # ---------------------------------------------------------------------
-select ifA, byres (chain A within 5 of chain B)
-select ifB, byres (chain B within 5 of chain A)
+select ifA, byres (chain A within 7 of chain B)
+select ifB, byres (chain B within 7 of chain A)
 select iface, ifA or ifB
 
 # ---------------------------------------------------------------------
@@ -64,7 +64,7 @@ def sel_of(label):
     return f'(chain {m.group(3)} and resi {m.group(2)})' if m else None
 
 keys = set()
-top = glob.glob('*_top_interactions.csv')
+top = glob.glob('../bp-energy-project/results_7A/interface_AB/*_top_interactions.csv') or glob.glob('*_top_interactions.csv')
 if top:
     with open(top[0]) as fh:
         for row in csv.DictReader(fh):
@@ -78,7 +78,7 @@ else:
 cmd.select('key_res', ' or '.join(sorted(keys)) if keys else 'none')
 
 cmd.alter('all', 'b = 0.0')
-res = glob.glob('*_residue_energies.csv')
+res = glob.glob('../bp-energy-project/results_7A/interface_AB/*_residue_energies.csv') or glob.glob('*_residue_energies.csv')
 if res:
     with open(res[0]) as fh:
         for row in csv.DictReader(fh):
@@ -92,7 +92,7 @@ else:
 def look_from(partner, target):
     """Camera looking at the interface of 'target' from the side of 'partner'
        (the 'open book' view: partner hidden, its footprint on target visible)"""
-    patch = f'({target}) and byres (({target}) within 5 of ({partner}))'
+    patch = f'({target}) and byres (({target}) within 7 of ({partner}))'
     ct = np.array(cmd.centerofmass(target))
     cp = np.array(cmd.centerofmass(partner))
     cmd.orient(patch)
@@ -165,8 +165,8 @@ png 01_overview_interface.png, dpi=300
 #      blue = favourable (E < 0), white = ~0, red = unfavourable (E > 0)
 create A_only, cplx and chain A
 create B_only, cplx and chain B
-select ifA_only, byres (A_only within 5 of (cplx and chain B))
-select ifB_only, byres (B_only within 5 of (cplx and chain A))
+select ifA_only, byres (A_only within 7 of (cplx and chain B))
+select ifB_only, byres (B_only within 7 of (cplx and chain A))
 disable cplx
 
 hide everything

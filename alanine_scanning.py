@@ -118,6 +118,45 @@ def solvation_energy(fsrf, asa):
     return np.sum(fsrf * asa)
 
 
+# Residue pairs (residue number in chain A, residue number in chain B) whose direct
+# vdw + elec energy is left out of every energy (wild type and mutants), e.g. a clash
+# present in the crystal structure. Set from --exclude_pairs.
+EXCLUDE_PAIRS = []
+
+
+def find_clash_pairs(atoms_a, atoms_b, clash_hh, clash_heavy, block=500):
+    """Residue pairs (resnum in A, resnum in B) with two hydrogens closer than clash_hh or two
+    heavy atoms closer than clash_heavy (clashes of the model, see analysis.py --clash_hh)."""
+    xyz_a = np.array([at.coord for at in atoms_a]); xyz_b = np.array([at.coord for at in atoms_b])
+    h_a = np.array([at.xtra['atom_type'].startswith('H') for at in atoms_a])
+    h_b = np.array([at.xtra['atom_type'].startswith('H') for at in atoms_b])
+    pairs = set()
+    for i0 in range(0, len(xyz_a), block):
+        r = pair_distances(xyz_a[i0:i0 + block], xyz_b)
+        hh = h_a[i0:i0 + block, None] & h_b[None, :]
+        heavy = ~h_a[i0:i0 + block, None] & ~h_b[None, :]
+        bad = (hh & (r < clash_hh)) | (heavy & (r < clash_heavy))
+        for i, j in zip(*np.where(bad)):
+            pairs.add((atoms_a[i0 + i].get_parent().id[1], atoms_b[j].get_parent().id[1]))
+    return sorted(pairs)
+
+
+def excluded_pair_energy(atoms_a, atoms_b):
+    """vdw and elec energy between the atoms still present (after a mutation) of
+    the excluded residue pairs, to be subtracted from the chain A - chain B energy."""
+    e_vdw = e_elec = 0.
+    for resnum_a, resnum_b in EXCLUDE_PAIRS:
+        sel_a = [at for at in atoms_a if at.get_parent().id[1] == resnum_a]
+        sel_b = [at for at in atoms_b if at.get_parent().id[1] == resnum_b]
+        if not sel_a or not sel_b:
+            continue
+        xyz_a, q_a, sig_a, eps_a, _, _ = atoms_to_arrays(sel_a)
+        xyz_b, q_b, sig_b, eps_b, _, _ = atoms_to_arrays(sel_b)
+        e_vdw += vdw_energy(xyz_a, sig_a, eps_a, xyz_b, sig_b, eps_b)
+        e_elec += elec_energy(xyz_a, q_a, xyz_b, q_b)
+    return e_vdw, e_elec
+
+
 def compute_binding_energy(atoms_a, atoms_b, atoms_ia, atoms_ib):
     """
     Compute dG_bind = E_vdw + E_elec + dG_solv from filtered atom lists.
@@ -129,6 +168,10 @@ def compute_binding_energy(atoms_a, atoms_b, atoms_ia, atoms_ib):
 
     e_vdw = vdw_energy(xyz_a, sig_a, eps_a, xyz_b, sig_b, eps_b)
     e_elec = elec_energy(xyz_a, q_a, xyz_b, q_b)
+    if EXCLUDE_PAIRS:
+        x_vdw, x_elec = excluded_pair_energy(atoms_a, atoms_b)
+        e_vdw -= x_vdw
+        e_elec -= x_elec
 
     g_complex = solvation_energy(fsrf_a, asa_a) + solvation_energy(fsrf_b, asa_b)
     _, _, _, _, fsrf_ia, asa_ia = atoms_to_arrays(atoms_ia)
@@ -227,6 +270,82 @@ def alanine_scanning(st, st_a, st_b, ch_a, ch_b, cutoff=5.0):
             'ddg': ddg, 'ddg_vdw': ddg_vdw, 'ddg_elec': ddg_elec, 'ddg_solv': ddg_solv
         })
 
+    return dg_wt, results
+
+
+def atom_pair_sums(xyz_a, q_a, sig_a, eps_a, xyz_b, q_b, sig_b, eps_b, block=500):
+    """Energy of every atom with all the atoms of the other chain:
+       returns vdw_a, elec_a (one value per atom of A) and vdw_b, elec_b (per atom of B).
+       Removing an atom removes exactly these terms from the A-B energy, so each
+       Ala mutation needs no new pair calculation."""
+    vdw_a = np.zeros(len(xyz_a)); elec_a = np.zeros(len(xyz_a))
+    vdw_b = np.zeros(len(xyz_b)); elec_b = np.zeros(len(xyz_b))
+    for i in range(0, len(xyz_a), block):
+        sl = slice(i, i + block)
+        r = pair_distances(xyz_a[sl], xyz_b)
+        sig_ij = np.sqrt(sig_a[sl, None] * sig_b[None, :])
+        eps_ij = np.sqrt(eps_a[sl, None] * eps_b[None, :])
+        sr6 = (sig_ij / r) ** 6
+        e_v = 4. * eps_ij * (sr6 ** 2 - sr6)
+        e_e = 332.16 * (q_a[sl, None] * q_b[None, :]) / (ms_dielectric(r) * r)
+        vdw_a[sl] = e_v.sum(axis=1); elec_a[sl] = e_e.sum(axis=1)
+        vdw_b += e_v.sum(axis=0); elec_b += e_e.sum(axis=0)
+    return vdw_a, elec_a, vdw_b, elec_b
+
+
+def alanine_scanning_fast(st, st_a, st_b, ch_a, ch_b, cutoff=5.0):
+    """Same result as alanine_scanning (checked residue by residue with --full), much faster:
+       the energy of the mutant is the wild type energy minus the terms of the removed atoms
+         dE_vdw, dE_elec : sum of the atom - other chain energies of the removed atoms
+         dG_solv         : - sum_removed fsrf * ASA(complex) + sum_removed fsrf * ASA(isolated chain)
+       (ASA values are those of the wild type, as in alanine_scanning)."""
+    atoms_a = list(st[0][ch_a].get_atoms())
+    atoms_b = list(st[0][ch_b].get_atoms())
+    atoms_ia = list(st_a[0][ch_a].get_atoms())
+    atoms_ib = list(st_b[0][ch_b].get_atoms())
+    wt = compute_binding_energy(atoms_a, atoms_b, atoms_ia, atoms_ib)     # includes EXCLUDE_PAIRS
+    dg_wt = wt['total']
+    print(f"\nWild-Type Binding Energy (dG_wt): {dg_wt:.2f} kcal/mol")
+
+    xyz_a, q_a, sig_a, eps_a, fsrf_a, asa_a = atoms_to_arrays(atoms_a)
+    xyz_b, q_b, sig_b, eps_b, fsrf_b, asa_b = atoms_to_arrays(atoms_b)
+    _, _, _, _, _, asa_ia = atoms_to_arrays(atoms_ia)
+    _, _, _, _, _, asa_ib = atoms_to_arrays(atoms_ib)
+    vdw_a, elec_a, vdw_b, elec_b = atom_pair_sums(xyz_a, q_a, sig_a, eps_a, xyz_b, q_b, sig_b, eps_b)
+    x_vdw0, x_elec0 = excluded_pair_energy(atoms_a, atoms_b) if EXCLUDE_PAIRS else (0., 0.)
+
+    int_res_a, int_res_b = get_interface_residues(st[0][ch_a], st[0][ch_b], cutoff=cutoff)
+    results = []
+    print(f"\n{'Residue':<12} {'ddG_total':>10} {'ddG_vdw':>10} {'ddG_elec':>10} {'ddG_solv':>10}")
+    print("-" * 56)
+
+    for chain, int_res, atoms, atoms_i, vdw_at, elec_at, fsrf, asa, asa_i in (
+            (ch_a, int_res_a, atoms_a, atoms_ia, vdw_a, elec_a, fsrf_a, asa_a, asa_ia),
+            (ch_b, int_res_b, atoms_b, atoms_ib, vdw_b, elec_b, fsrf_b, asa_b, asa_ib)):
+        for res in int_res:
+            resname = res.get_resname().strip()
+            if resname in ('ALA', 'GLY'):
+                continue
+            removed = np.array([at.get_parent().id == res.id and at.get_name().strip() not in ALA_ATOMS
+                                for at in atoms])
+            d_vdw = -vdw_at[removed].sum()
+            d_elec = -elec_at[removed].sum()
+            d_solv = -np.sum(fsrf[removed] * asa[removed]) + np.sum(fsrf[removed] * asa_i[removed])
+            if EXCLUDE_PAIRS:      # the excluded pair is taken out of the mutant as well
+                keep = [at for at, rm in zip(atoms, removed) if not rm]
+                if chain == ch_a:
+                    x_vdw, x_elec = excluded_pair_energy(keep, atoms_b)
+                else:
+                    x_vdw, x_elec = excluded_pair_energy(atoms_a, keep)
+                d_vdw += x_vdw0 - x_vdw
+                d_elec += x_elec0 - x_elec
+            ddg = d_vdw + d_elec + d_solv
+            label = f"{chain}:{resname}{res.id[1]}"
+            print(f"{label:<12} {ddg:10.2f} {d_vdw:10.2f} {d_elec:10.2f} {d_solv:10.2f}")
+            results.append({
+                'label': label, 'chain': chain, 'resnum': res.id[1], 'resname': resname,
+                'ddg': ddg, 'ddg_vdw': d_vdw, 'ddg_elec': d_elec, 'ddg_solv': d_solv
+            })
     return dg_wt, results
 
 
@@ -332,21 +451,46 @@ if __name__ == '__main__':
         default='alanine_scanning.png',
         help='Output filename for the bar plot'
     )
-    parser.add_argument('pdbqt_file', help='Input PDBQT file')
+    parser.add_argument(
+        '--exclude_pairs',
+        dest='exclude_pairs',
+        nargs='*',
+        default=[],
+        help='Residue pairs chainA_resnum:chainB_resnum (e.g. 442:442) whose direct vdw + elec '
+             'energy is left out of all energies (e.g. a clash present in the crystal structure)'
+    )
+    parser.add_argument('--clash_hh', dest='clash_hh', type=float, default=0.,
+                        help='H...H distance (A) below which a residue pair is excluded as a model clash (0 = off)')
+    parser.add_argument('--clash_heavy', dest='clash_heavy', type=float, default=0.,
+                        help='heavy atom distance (A) below which a residue pair is excluded as a model clash (0 = off)')
+    parser.add_argument(
+        '--full',
+        dest='full',
+        action='store_true',
+        help='Recompute the whole energy for every mutant (slow); default: equivalent incremental calculation'
+    )
+    parser.add_argument('pdbqt_file', help='Input PDBQT file (only the two chains to analyse)')
 
     args = parser.parse_args()
 
     ff_params = VdwParamset(args.vdwprm_file)
+    EXCLUDE_PAIRS.extend(tuple(int(x) for x in p.split(':')) for p in args.exclude_pairs)
     pdbqt_path = args.pdbqt_file
     st = load_pdbqt(pdbqt_path, ff_params, args.naccess_bin)
 
     ch_a, ch_b = args.chains
+    if args.clash_hh > 0 or args.clash_heavy > 0:
+        clashes = find_clash_pairs(list(st[0][ch_a].get_atoms()), list(st[0][ch_b].get_atoms()),
+                                   args.clash_hh, args.clash_heavy)
+        print(f'Residue pairs excluded as clashes (chain {ch_a} resnum, chain {ch_b} resnum): {clashes}')
+        EXCLUDE_PAIRS.extend(p for p in clashes if p not in EXCLUDE_PAIRS)
     prefix = os.path.splitext(pdbqt_path)[0]
     pdbqt_a = split_pdbqt_chain(pdbqt_path, ch_a, f'{prefix}_{ch_a}.pdbqt')
     pdbqt_b = split_pdbqt_chain(pdbqt_path, ch_b, f'{prefix}_{ch_b}.pdbqt')
     st_a = load_pdbqt(pdbqt_a, ff_params, args.naccess_bin)
     st_b = load_pdbqt(pdbqt_b, ff_params, args.naccess_bin)
 
-    _, scan_results = alanine_scanning(st, st_a, st_b, ch_a, ch_b, cutoff=args.cutoff)
+    scan = alanine_scanning if args.full else alanine_scanning_fast
+    _, scan_results = scan(st, st_a, st_b, ch_a, ch_b, cutoff=args.cutoff)
     save_csv(scan_results, out_csv=os.path.splitext(args.out_plot)[0] + '.csv')
     plot_alanine_scanning(scan_results, out_plot=args.out_plot, hotspot_cutoff=args.hotspot)

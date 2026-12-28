@@ -605,6 +605,56 @@ parser.add_argument(                                 # size of the table of inte
     help='Number of residue pairs in the table of main interactions'
 )
 
+parser.add_argument(                                 # residue pairs whose direct interaction is ignored
+    '--exclude_pairs',
+    action='store',
+    dest='exclude_pairs',
+    nargs='*',
+    default=[],
+    help='Residue pairs (label of chain A residue : label of chain B residue, e.g. ARG442A:ARG442B) '
+         'whose direct elec + VdW energy is left out, e.g. a clash present in the crystal structure'
+)
+parser.add_argument(                                 # automatic clash filter (hydrogens)
+    '--clash_hh',
+    action='store',
+    dest='clash_hh',
+    type=float,
+    default=0.,
+    help='H...H distance (A) below which two hydrogens of different chains are a clash of the model '
+         '(hydrogens added without minimisation); their residue pair is added to --exclude_pairs. 0 = off'
+)
+parser.add_argument(                                 # automatic clash filter (heavy atoms)
+    '--clash_heavy',
+    action='store',
+    dest='clash_heavy',
+    type=float,
+    default=0.,
+    help='Distance (A) below which two heavy atoms of different chains are a clash (e.g. 2.5; '
+         'H-bonds are >= 2.5 A); their residue pair is added to --exclude_pairs. 0 = off'
+)
+parser.add_argument(                                 # fraction of sum |e| for the energy based interface
+    '--energy_fraction',
+    action='store',
+    dest='energy_fraction',
+    type=float,
+    default=0.9,
+    help='Fraction of sum |e_residue| defining the energy based interface'
+)
+parser.add_argument(                                 # folder of the output tables and plots
+    '--outdir',
+    action='store',
+    dest='outdir',
+    default=None,
+    help='Folder for the output tables and plots (default: folder of the input PDBQT)'
+)
+parser.add_argument(                                 # label added to the output file names
+    '--tag',
+    action='store',
+    dest='tag',
+    default='',
+    help='Label added to the output file names (e.g. _7A)'
+)
+
 parser.add_argument('pdbqt_file', help='Input PDBQT', type=open)   # input structure
 
 args = parser.parse_args()                           # read the command line
@@ -620,6 +670,9 @@ ch_a, ch_b = args.chains                             # chain ids, A and B by def
 pdbqt_path = args.pdbqt_file.name                    # name of the input file
 args.pdbqt_file.close()                              # it is read again by name below
 prefix = os.path.splitext(pdbqt_path)[0]             # file name without extension
+outdir = args.outdir or os.path.dirname(os.path.abspath(pdbqt_path))   # folder of the outputs
+os.makedirs(outdir, exist_ok=True)
+outprefix = os.path.join(outdir, os.path.basename(prefix) + args.tag)  # prefix of the output files
 # Only chains A and B in the complex (2vgb has also C and D)
 pdbqt_ab = split_pdbqt_chains(pdbqt_path, [ch_a, ch_b], f'{prefix}_{ch_a}{ch_b}.pdbqt')
 pdbqt_a = split_pdbqt_chains(pdbqt_path, [ch_a], f'{prefix}_{ch_a}.pdbqt')   # chain A alone
@@ -630,8 +683,9 @@ st_b = load_pdbqt(pdbqt_b, ff_params, args.naccess_bin)      # B alone (own NACC
 
 # Simple Example Test for atom fields.
 # Choose one atom from the PDB file. st[model][chain_id][res_number][atom_name]
-print(vars(st[0]['A'][57]['N']))                     # all the data stored for one atom
-print(vars(st[0]['A'][57]['N'].xtra['vdw']))         # its VdW / solvation parameters
+first_atom = next(st[0][ch_a].get_atoms())           # first atom of chain A (any chain id works)
+print(vars(first_atom))                              # all the data stored for one atom
+print(vars(first_atom.xtra['vdw']))                  # its VdW / solvation parameters
 
 # ---- Interaction energy A-B --------------------------------------------------
 total = interaction_energy(st, st_a, st_b, ch_a, ch_b)
@@ -655,6 +709,35 @@ print(f'  VdW:           {vdw.sum():10.2f} / {total["vdw"]:10.2f}')
 print(f'  Solvation:     {solv_a.sum() + solv_b.sum():10.2f} / {total["solv"]:10.2f}')
 assert np.isclose(elec.sum(), total['elec']) and np.isclose(vdw.sum(), total['vdw'])
 assert np.isclose(solv_a.sum() + solv_b.sum(), total['solv'])
+
+# ---- Optional: leave out the direct energy of given residue pairs --------------
+# (the distances dmin are not changed, so the definition of the interface is the same)
+exclude_pairs = list(args.exclude_pairs)             # pairs given by the user
+if args.clash_hh > 0 or args.clash_heavy > 0:        # plus the clashes found automatically
+    h_a = np.array([at.xtra['atom_type'].startswith('H') for at in st[0][ch_a].get_atoms()])
+    h_b = np.array([at.xtra['atom_type'].startswith('H') for at in st[0][ch_b].get_atoms()])
+    for i0 in range(0, len(xyz_a), 500):             # block of atoms of A
+        r = pair_distances(xyz_a[i0:i0 + 500], xyz_b)
+        hh = h_a[i0:i0 + 500, None] & h_b[None, :]   # both atoms are hydrogens
+        heavy = ~h_a[i0:i0 + 500, None] & ~h_b[None, :]   # both atoms are heavy atoms
+        bad = (hh & (r < args.clash_hh)) | (heavy & (r < args.clash_heavy))
+        for i, j in zip(*np.where(bad)):
+            pair = f'{labels_a[idx_a[i0 + i]]}:{labels_b[idx_b[j]]}'
+            if pair not in exclude_pairs:
+                exclude_pairs.append(pair)
+if exclude_pairs:
+    print(f'\nResidue pairs excluded from the direct (elec + VdW) energy (user list + atom pairs '
+          f'in clash: H...H < {args.clash_hh} A or heavy-heavy < {args.clash_heavy} A):')
+    for pair in exclude_pairs:
+        la, lb = pair.split(':')                     # label in chain A : label in chain B
+        i, j = labels_a.index(la), labels_b.index(lb)
+        print(f'  {la}-{lb}: elec {elec[i, j]:8.2f}  VdW {vdw[i, j]:8.2f}  (dmin {dmin[i, j]:.2f} A)')
+        elec[i, j] = 0.
+        vdw[i, j] = 0.
+    total['elec'], total['vdw'] = elec.sum(), vdw.sum()
+    total['total'] = total['elec'] + total['vdw'] + total['solv']
+    print(f'  Interaction energy after the exclusion: {total["total"]:.2f} kcal/mol '
+          f'(elec {total["elec"]:.2f}, VdW {total["vdw"]:.2f}, solv {total["solv"]:.2f})')
 
 # ---- Does the interface contain most of the energy? ----------------------------
 cutoffs = sorted({3., 4., 5., 6., 7., 8., 9., 10., 12., 15., args.cutoff})   # distances to test
@@ -702,7 +785,7 @@ print(f"{'Interface':<16}{e_int[0]:11.2f}{e_int[1]:11.2f}{e_int[2]:11.2f}{sum(e_
 rows = top_pairs(elec, vdw, dmin, mask_a, mask_b, labels_a, labels_b,
                  residues_a, residues_b, args.top)   # main residue pairs of the interface
 print_top_table(rows)                                # show the table
-write_csv(f'{prefix}_top_interactions.csv', rows,    # and save it
+write_csv(f'{outprefix}_top_interactions.csv', rows,    # and save it
           ['res_A', 'res_B', 'd_min', 'E_elec', 'E_vdw', 'E_total', 'type'])
 
 # ---- Energy per residue --------------------------------------------------------
@@ -711,16 +794,76 @@ res_rows = ([{'residue': l, 'in_interface': bool(m), 'E_residue': e}
              for l, m, e in zip(labels_a, mask_a, e_a)] +
             [{'residue': l, 'in_interface': bool(m), 'E_residue': e}
              for l, m, e in zip(labels_b, mask_b, e_b)])    # one row per residue of A and B
-write_csv(f'{prefix}_residue_energies.csv', res_rows,
+write_csv(f'{outprefix}_residue_energies.csv', res_rows,
           ['residue', 'in_interface', 'E_residue'])
 
 # ---- Cut-off scan table and plots ------------------------------------------------
-write_csv(f'{prefix}_cutoff_scan.csv',
+write_csv(f'{outprefix}_cutoff_scan.csv',
           [dict(zip(['cutoff', 'n_res_A', 'n_res_B', 'E_elec', 'E_vdw', 'E_solv', 'E_total'], r))
            for r in scan],
           ['cutoff', 'n_res_A', 'n_res_B', 'E_elec', 'E_vdw', 'E_solv', 'E_total'])
-plot_cutoff_scan(scan, tot_terms, cutoff, args.fraction, f'{prefix}_cutoff_scan.png')
+plot_cutoff_scan(scan, tot_terms, cutoff, args.fraction, f'{outprefix}_cutoff_scan.png')
 plot_pair_heatmaps(elec, vdw, labels_a, labels_b, mask_a, mask_b,
-                   f'{prefix}_pair_heatmaps.png')
+                   f'{outprefix}_pair_heatmaps.png')
 plot_residue_energies(e_a, e_b, labels_a, labels_b, ch_a, ch_b, args.top,
-                      f'{prefix}_residue_energies.png')
+                      f'{outprefix}_residue_energies.png')
+
+# ---- Interface defined from the interaction energy (Step 2 optional) and comparison ---
+# with the distance based interface (question 2 of the report)
+from scipy.stats import spearmanr                    # rank correlation
+
+sel_a, sel_b, e_min = energy_interface(e_a, e_b, args.energy_fraction)   # energy based interface
+dist_set = np.r_[mask_a, mask_b]                     # distance based interface, both chains
+en_set = np.r_[sel_a, sel_b]                         # energy based interface, both chains
+all_e = np.r_[e_a, e_b]                              # energy of every residue
+all_lab = labels_a + labels_b                        # labels
+chain_of = [ch_a] * len(e_a) + [ch_b] * len(e_b)     # chain of every residue
+rmin = np.r_[dmin.min(axis=1), dmin.min(axis=0)]     # distance of every residue to the other chain
+
+def overlap(x, y):
+    inter = int((x & y).sum())
+    union = int((x | y).sum())
+    return inter, union, inter / union if union else float('nan')
+
+n_d, n_e = int(dist_set.sum()), int(en_set.sum())
+inter, union, jac = overlap(dist_set, en_set)
+top_n = np.zeros(len(all_e), dtype=bool)             # same number of residues as the distance interface
+top_n[np.argsort(-np.abs(all_e))[:n_d]] = True
+inter_n, union_n, jac_n = overlap(dist_set, top_n)
+rho, p = spearmanr(rmin[rmin < 15], all_e[rmin < 15])   # distance vs energy (residues within 15 A)
+rho_abs, p_abs = spearmanr(rmin[rmin < 15], np.abs(all_e[rmin < 15]))
+print(f'\nEnergy based interface: smallest set of residues holding {args.energy_fraction:.0%} of '
+      f'sum |e| ({n_e} residues, |e| >= {e_min:.3f} kcal/mol)')
+print(f'Distance based interface ({cutoff} A): {n_d} residues')
+print(f'  common residues {inter}, union {union}, Jaccard index {jac:.2f}')
+print(f'  distance interface vs the {n_d} residues with largest |e|: common {inter_n}, Jaccard {jac_n:.2f}')
+print(f'  Spearman distance-to-partner vs e: rho = {rho:.2f} (p = {p:.1e}); vs |e|: rho = {rho_abs:.2f}')
+write_csv(f'{outprefix}_interface_comparison.csv',
+          [{'residue': l, 'chain': c, 'dmin_to_partner': float(d), 'E_residue': float(e),
+            'distance_interface': bool(a), 'energy_interface': bool(b)}
+           for l, c, d, e, a, b in zip(all_lab, chain_of, rmin, all_e, dist_set, en_set)
+           if a or b],
+          ['residue', 'chain', 'dmin_to_partner', 'E_residue', 'distance_interface', 'energy_interface'])
+with open(f'{outprefix}_interface_comparison_summary.txt', 'w') as fh:
+    fh.write(f'cutoff {cutoff}\nenergy_fraction {args.energy_fraction}\n'
+             f'n_distance {n_d}\nn_energy {n_e}\ncommon {inter}\nunion {union}\njaccard {jac:.3f}\n'
+             f'jaccard_topN {jac_n:.3f}\ncommon_topN {inter_n}\n'
+             f'spearman_dist_vs_e {rho:.3f}\nspearman_dist_vs_abs_e {rho_abs:.3f}\n')
+
+fig, ax = plt.subplots(figsize=(6.5, 4.6))
+m = rmin < 20
+cols = np.where(dist_set & en_set, 'tab:green',
+        np.where(dist_set, 'tab:blue', np.where(en_set, 'tab:red', 'lightgrey')))
+ax.scatter(rmin[m], all_e[m], c=cols[m], s=14)
+ax.axvline(cutoff, ls=':', c='k')
+ax.axhline(0, c='k', lw=0.5)
+ax.set_xlabel('Minimum distance of the residue to the partner chain (Å)')
+ax.set_ylabel('Energy contribution of the residue (kcal/mol)')
+ax.set_title(f'Distance vs energy interface (Jaccard = {jac:.2f})')
+from matplotlib.lines import Line2D
+ax.legend(handles=[Line2D([], [], marker='o', ls='', color=c, label=l) for c, l in
+                   (('tab:green', 'both'), ('tab:blue', 'distance only'),
+                    ('tab:red', 'energy only'), ('lightgrey', 'neither'))], fontsize=8)
+fig.tight_layout()
+fig.savefig(f'{outprefix}_interface_comparison.png', dpi=200)
+plt.close(fig)

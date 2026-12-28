@@ -1,0 +1,16 @@
+res_A,res_B,d_min,E_elec,E_vdw,E_total,type
+ARG442A,ARG442B,0.717,18.887,32.628,51.515,H-bond (3)
+ARG442A,GLU461B,2.732,-4.699,-2.516,-7.215,salt bridge (3)
+GLU461A,ARG442B,3.123,-3.788,-1.912,-5.701,salt bridge (2)
+ARG443A,GLU439B,2.665,-4.154,-0.908,-5.062,salt bridge (2)
+GLU439A,ARG443B,2.991,-3.564,-1.298,-4.862,salt bridge (1)
+GLU453A,LYS465B,3.207,-3.409,-1.340,-4.749,electrostatic (long range)
+MET568A,MET568B,1.819,-2.045,-2.424,-4.469,H-bond (2) + hydrophobic (1)
+ASP67A,ARG443B,2.678,-3.032,-1.203,-4.234,electrostatic (long range)
+LYS465A,GLU453B,3.263,-3.047,-1.176,-4.223,electrostatic (long range)
+ARG443A,ASP67B,2.774,-2.826,-1.224,-4.050,electrostatic (long range)
+LEU447A,LYS465B,2.827,-0.747,-2.877,-3.624,vdW contact
+LEU447A,CYS467B,2.347,-0.053,3.531,3.479,vdW contact
+LYS465A,LEU447B,2.855,-0.434,-2.764,-3.198,vdW contact
+PRO446A,LYS465B,1.845,-3.761,0.623,-3.138,H-bond (1)
+GLU461A,GLU461B,2.243,4.581,-1.761,2.819,electrostatic (long range)
