@@ -1,0 +1,80 @@
+PDBQT File: 2vgb_amberff.pdbqt
+Parameters File: 2vgb_amberff.vdwprm
+Parsing PDB 2vgb_amberff_AD.pdbqt
+Total Charge:    -4.00
+Parsing PDB 2vgb_amberff_A.pdbqt
+Total Charge:    -2.00
+Parsing PDB 2vgb_amberff_D.pdbqt
+Total Charge:    -2.00
+{'level': 'A', 'parent': <Residue ACE het=  resseq=56 icode= >, 'name': 'CH3', 'fullname': ' CH3', 'coord': array([-2.07, -2.45, 45.56], dtype=float32), 'bfactor': 0.0, 'occupancy': 1.0, 'altloc': ' ', 'full_id': ('STR', 0, 'A', (' ', 56, ' '), ('CH3', ' ')), 'id': 'CH3', 'disordered_flag': 0, 'anisou_array': None, 'siguij_array': None, 'sigatm_array': None, 'serial_number': 1, 'xtra': {'atom_type': 'CT', 'charge': -0.3662, 'vdw': <forcefield.AtomType object at 0xe61ab2091540>, 'EXP_NACCESS': '  79.597'}, 'element': 'C', 'mass': 12.0107, 'pqr_charge': None, 'radius': None, '_sorting_keys': {'N': 0, 'CA': 1, 'C': 2, 'O': 3}}
+{'id': 'CT', 'eps': 0.1094, 'sig': 3.3997, 'mass': 12.01, 'fsrf': 0.019, 'rvdw': 1.9079116400000002}
+WARNING: chain A: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain A: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+
+Interaction energy chains A-D (kcal/mol)
+  Van der Waals:                  -2.83
+  Electrostatic (M-S):             2.67
+  Solvation complex:            -808.34
+  Solvation chain A:            -409.55
+  Solvation chain D:            -399.12
+  Delta Solvation:                 0.32
+  Total (binding):                 0.16
+WARNING: chain A: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain A: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain A: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+
+Consistency check (residue level sums vs chain level energies)
+  Electrostatic:       2.67 /       2.67
+  VdW:                -2.83 /      -2.83
+  Solvation:           0.32 /       0.32
+
+Fraction of each energy term contained in the interface
+(criterion: every term within +-10% of its total; the Total
+ column is only informative, it is unstable when the three terms cancel each other)
+ cutoff   nA   nB    Elec     VdW    Solv   Total
+    3.0    0    0    0.00   -0.00    0.00    0.00
+    4.0    0    0    0.00   -0.00    0.00    0.00
+    5.0    1    1    0.67    0.25    1.00    8.91
+    6.0    2    2    0.67    0.31    1.00    7.74
+    7.0    4    4    0.87    0.41    1.00    9.32
+    8.0    7    7    1.07    0.50    1.00   11.08
+    9.0    9    9    1.03    0.56    1.00    9.41
+   10.0   11   11    1.09    0.60    1.00    9.58
+   12.0   18   18    0.65    0.69    1.00    0.54
+   15.0   30   30    0.79    0.77    1.00    1.65
+
+Cut-off 7.0 A does NOT satisfy the criterion and no cut-off of the scan does: try a larger range
+Cut-off used for the following analysis: 7.0 A
+
+Interface (cut-off 7.0 A): 4 residues in A, 4 residues in D
+                       Elec        VdW       Solv      Total
+All residues           2.67      -2.83       0.32       0.16
+Interface              2.33      -1.17       0.32       1.48
+
+Res A     Res B       d_min    E_elec     E_vdw   E_total  Type
+ASP67A    ASP67D       4.34      1.79     -0.69      1.09  electrostatic (long range)
+ASP67A    GLU71D       6.92      0.96     -0.05      0.91  electrostatic (long range)
+GLU71A    ASP67D       6.95      0.94     -0.05      0.89  electrostatic (long range)
+ARG435A   ASP67D       6.24     -0.66     -0.05     -0.70  electrostatic (long range)
+ASP67A    ARG435D      6.41     -0.62     -0.04     -0.66  electrostatic (long range)
+ARG435A   GLU71D       8.53     -0.49     -0.01     -0.50  electrostatic (long range)
+GLU71A    ARG435D      8.68     -0.47     -0.01     -0.48  electrostatic (long range)
+GLU71A    GLU71D      10.79      0.44     -0.01      0.44  electrostatic (long range)
+ARG435A   ARG435D     10.02      0.37     -0.01      0.36  electrostatic (long range)
+THR68A    ASP67D       5.62     -0.01     -0.09     -0.10  vdW contact
+ASP67A    THR68D       5.87     -0.00     -0.08     -0.08  vdW contact
+THR68A    THR68D       9.28      0.00     -0.01     -0.01  vdW contact
+ARG435A   THR68D       6.45      0.04     -0.04     -0.00  vdW contact
+GLU71A    THR68D      10.75      0.01     -0.01      0.00  electrostatic (long range)
+THR68A    ARG435D      6.31      0.04     -0.04      0.00  electrostatic (long range)
+
+Energy based interface: smallest set of residues holding 90% of sum |e| (208 residues, |e| >= 0.034 kcal/mol)
+Distance based interface (7.0 A): 8 residues
+  common residues 8, union 208, Jaccard index 0.04
+  distance interface vs the 8 residues with largest |e|: common 6, Jaccard 0.60
+  Spearman distance-to-partner vs e: rho = 0.31 (p = 1.5e-02); vs |e|: rho = -0.75

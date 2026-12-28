@@ -1,0 +1,11 @@
+cutoff 7.0
+energy_fraction 0.9
+n_distance 8
+n_energy 208
+common 8
+union 208
+jaccard 0.038
+jaccard_topN 0.600
+common_topN 6
+spearman_dist_vs_e 0.312
+spearman_dist_vs_abs_e -0.749

@@ -1,0 +1,86 @@
+PDBQT File: 2vgb_amberff.pdbqt
+Parameters File: 2vgb_amberff.vdwprm
+Parsing PDB 2vgb_amberff_CD.pdbqt
+Total Charge:    -3.00
+Parsing PDB 2vgb_amberff_C.pdbqt
+Total Charge:    -1.00
+Parsing PDB 2vgb_amberff_D.pdbqt
+Total Charge:    -2.00
+{'level': 'A', 'parent': <Residue ACE het=  resseq=56 icode= >, 'name': 'CH3', 'fullname': ' CH3', 'coord': array([26.57, 13.35,  8.92], dtype=float32), 'bfactor': 0.0, 'occupancy': 1.0, 'altloc': ' ', 'full_id': ('STR', 0, 'C', (' ', 56, ' '), ('CH3', ' ')), 'id': 'CH3', 'disordered_flag': 0, 'anisou_array': None, 'siguij_array': None, 'sigatm_array': None, 'serial_number': 1, 'xtra': {'atom_type': 'CT', 'charge': -0.3662, 'vdw': <forcefield.AtomType object at 0xf9a610569540>, 'EXP_NACCESS': '  80.611'}, 'element': 'C', 'mass': 12.0107, 'pqr_charge': None, 'radius': None, '_sorting_keys': {'N': 0, 'CA': 1, 'C': 2, 'O': 3}}
+{'id': 'CT', 'eps': 0.1094, 'sig': 3.3997, 'mass': 12.01, 'fsrf': 0.019, 'rvdw': 1.9079116400000002}
+WARNING: chain C: 3384 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain C: 3384 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+
+Interaction energy chains C-D (kcal/mol)
+  Van der Waals:                -135.85
+  Electrostatic (M-S):           -23.76
+  Solvation complex:            -724.47
+  Solvation chain C:            -401.76
+  Solvation chain D:            -399.12
+  Delta Solvation:                76.40
+  Total (binding):               -83.21
+WARNING: chain C: 3384 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain C: 3384 atoms without NACCESS surface (elements: H)
+WARNING: chain C: 3384 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+WARNING: chain D: 3383 atoms without NACCESS surface (elements: H)
+
+Consistency check (residue level sums vs chain level energies)
+  Electrostatic:     -23.76 /     -23.76
+  VdW:              -135.85 /    -135.85
+  Solvation:          76.40 /      76.40
+
+Residue pairs excluded from the direct (elec + VdW) energy (user list + atom pairs in clash: H...H < 1.8 A or heavy-heavy < 2.5 A):
+  ARG435C-ARG443D: elec     5.11  VdW    -0.46  (dmin 1.67 A)
+  ARG442C-ARG442D: elec    10.19  VdW     2.92  (dmin 1.03 A)
+  ILE567C-ARG569D: elec     0.16  VdW     6.49  (dmin 1.74 A)
+  Interaction energy after the exclusion: -107.62 kcal/mol (elec -39.22, VdW -144.80, solv 76.40)
+
+Fraction of each energy term contained in the interface
+(criterion: every term within +-10% of its total; the Total
+ column is only informative, it is unstable when the three terms cancel each other)
+ cutoff   nA   nB    Elec     VdW    Solv   Total
+    3.0   31   30    0.89    0.72    1.04    0.56
+    4.0   36   36    1.01    0.81    1.01    0.74
+    5.0   45   44    1.04    0.86    1.00    0.83
+    6.0   54   54    1.00    0.91    1.00    0.88  <- OK
+    7.0   67   66    0.99    0.95    1.00    0.92  <- OK
+    8.0   77   76    0.99    0.96    1.00    0.94  <- OK
+    9.0   91   88    0.99    0.97    1.00    0.96  <- OK
+   10.0  102  100    0.97    0.98    1.00    0.96  <- OK
+   12.0  122  119    0.93    0.98    1.00    0.95  <- OK
+   15.0  148  147    0.96    0.99    1.00    0.97  <- OK
+
+Cut-off 7.0 A satisfies the criterion (90%)
+Cut-off used for the following analysis: 7.0 A
+
+Interface (cut-off 7.0 A): 67 residues in C, 66 residues in D
+                       Elec        VdW       Solv      Total
+All residues         -39.22    -144.80      76.40    -107.62
+Interface            -38.83    -136.89      76.40     -99.32
+
+Res A     Res B       d_min    E_elec     E_vdw   E_total  Type
+GLU461C   ARG442D      2.66     -4.75     -2.53     -7.28  salt bridge (3)
+GLU461C   GLU461D      2.15      5.38      0.99      6.38  electrostatic (long range)
+ARG442C   GLU461D      2.95     -4.15     -2.21     -6.36  salt bridge (3)
+GLU439C   ARG443D      2.78     -3.76     -0.93     -4.69  salt bridge (1)
+ASP67C    ARG443D      2.60     -3.11     -1.42     -4.53  electrostatic (long range)
+ARG443C   ASP67D       2.55     -3.09     -1.39     -4.49  electrostatic (long range)
+ARG443C   GLU439D      3.02     -3.37     -1.02     -4.38  salt bridge (1)
+VAL570C   ASN566D      1.76     -3.20     -1.02     -4.23  H-bond (2)
+GLU453C   LYS465D      3.49     -2.84     -1.04     -3.87  electrostatic (long range)
+LYS465C   GLU453D      3.52     -2.73     -1.00     -3.73  electrostatic (long range)
+LYS465C   LEU447D      2.70     -0.75     -2.97     -3.72  vdW contact
+LEU447C   LYS465D      2.78     -0.72     -2.99     -3.72  vdW contact
+GLU439C   GLU439D      3.07      6.00     -2.41      3.59  electrostatic (long range)
+GLU461C   ILE457D      2.62      0.05     -3.29     -3.24  vdW contact
+ARG449C   LEU551D      2.12      0.14     -3.29     -3.15  vdW contact
+
+Energy based interface: smallest set of residues holding 90% of sum |e| (81 residues, |e| >= 0.274 kcal/mol)
+Distance based interface (7.0 A): 133 residues
+  common residues 81, union 133, Jaccard index 0.61
+  distance interface vs the 133 residues with largest |e|: common 114, Jaccard 0.75
+  Spearman distance-to-partner vs e: rho = 0.60 (p = 4.7e-30); vs |e|: rho = -0.87

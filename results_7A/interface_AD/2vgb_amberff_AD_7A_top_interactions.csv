@@ -1,0 +1,16 @@
+res_A,res_B,d_min,E_elec,E_vdw,E_total,type
+ASP67A,ASP67D,4.340,1.788,-0.695,1.093,electrostatic (long range)
+ASP67A,GLU71D,6.916,0.957,-0.047,0.909,electrostatic (long range)
+GLU71A,ASP67D,6.954,0.939,-0.046,0.894,electrostatic (long range)
+ARG435A,ASP67D,6.241,-0.659,-0.045,-0.704,electrostatic (long range)
+ASP67A,ARG435D,6.411,-0.622,-0.040,-0.663,electrostatic (long range)
+ARG435A,GLU71D,8.529,-0.487,-0.012,-0.499,electrostatic (long range)
+GLU71A,ARG435D,8.684,-0.473,-0.012,-0.485,electrostatic (long range)
+GLU71A,GLU71D,10.793,0.444,-0.005,0.439,electrostatic (long range)
+ARG435A,ARG435D,10.016,0.367,-0.006,0.361,electrostatic (long range)
+THR68A,ASP67D,5.622,-0.007,-0.088,-0.095,vdW contact
+ASP67A,THR68D,5.865,-0.003,-0.076,-0.079,vdW contact
+THR68A,THR68D,9.280,0.000,-0.012,-0.012,vdW contact
+ARG435A,THR68D,6.453,0.035,-0.038,-0.002,vdW contact
+GLU71A,THR68D,10.751,0.006,-0.005,0.001,electrostatic (long range)
+THR68A,ARG435D,6.314,0.042,-0.041,0.001,electrostatic (long range)
